@@ -22,7 +22,7 @@
 | Fig 1 (`fig:overview`) | `deberta_complete_overview.pdf` | `deberta_daily_visualizations.py` | 4-panel overview: within-group similarity (L/R × subreddit), 30-day rolling avg + ITS fit |
 | Fig 2 (`fig:balance`) | `psm_balance.pdf` | `psm_did_final.py` | PSM balance diagnostics: SMD before/after matching (14 features × 4 specs) |
 | Fig 3 (`fig:flair_het`) | `flair_heterogeneity.pdf` | `psm_did_final.py` | Flair-level heterogeneity: pre-to-post similarity change per flair, color-coded by ideology |
-| Fig 4 (`fig:entropy`) | `entropy_mechanism.pdf` | `generate_entropy_figure.py` | 2-panel: (a) Word entropy SD over time + ITS fit; (b) |R−L| char entropy gap convergence |
+| Fig 4 (`fig:entropy`) | `entropy_mechanism_full.pdf` | `compute_entropy_full.py` | 2-panel: (a) Word entropy SD over time + ITS fit; (b) |R−L| char entropy SD gap convergence (full corpus, N=6,056,593) |
 | Appendix (`fig:its_key`) | `deberta_its_askconservatives_right.pdf` | `deberta_daily_visualizations.py` | ITS fit for Right-wing users in r/AskConservatives |
 
 ### Tables
@@ -44,9 +44,10 @@
 | ITS level shift: Right in AskConservatives | `deberta_daily_statistical_analysis.py` | β₂ = −0.0056, p < 0.001, d = −0.66 |
 | DeBERTa cross-subreddit Right convergence | `deberta_statistical_analysis.py` | d = −0.888 |
 | Distance premise (P1) | `compute_style_distance.py` | d = 1.02, p = 0.004 (Mann–Whitney) |
-| Word entropy SD decline (Right) | `compute_entropy.py` | Δ = −0.038, d = −1.15, p < 0.0001 |
-| Char entropy ITS slope change (Right) | `compute_entropy.py` | Δslope = +4.5×10⁻⁴/month, p < 0.001 |
-| |R−L| char entropy gap convergence | `compute_entropy.py` | 0.009 → 0.006, p = 0.047 |
+| Word entropy SD decline (Right) | `compute_entropy_full.py` | Δ = −0.054, d = −2.58, p < 0.001 (full corpus) |
+| Word entropy SD decline (Left) | `compute_entropy_full.py` | Δ = −0.019, d = −1.39, p < 0.001 (full corpus) |
+| Char entropy ITS slope change (Right) | `compute_entropy_full.py` | Δslope = +3.0×10⁻⁴/month, p = 0.017 |
+| |R−L| char entropy SD gap convergence | `compute_entropy_full.py` | 0.0048 → 0.0034, t = −1.99, p = 0.050 |
 | PSM-DiD preferred spec | `psm_did_final.py` | DiD = −0.0072, p = 0.004, d = −1.25 |
 | Mahalanobis alternative | `psm_did_final.py` | DiD = −0.0015, p = 0.50, d = −0.26 |
 | Conservative flair Δ | `psm_did_final.py` | Δ = −0.0094 (largest single flair) |
@@ -147,18 +148,15 @@ Dependencies: pandas, numpy, scipy, statsmodels, scikit-learn, matplotlib, trans
     ```
     - Result: 7/8 features move toward AI (binomial p = 0.035), but 6/8 are pre-trend continuations
 
-14. **Information entropy**:
+14. **Information entropy (full corpus)**:
     ```
-    python compute_entropy.py
+    python compute_entropy_full.py
     ```
-    - Output: `data/monthly_entropy.csv` (per-comment entropy from stratified samples)
-    - Key results: Right word entropy SD ↓ (d = −1.15), char entropy slope change (p < 0.001)
-
-15. **Entropy figure**:
-    ```
-    python generate_entropy_figure.py
-    ```
-    - Output: `Paper/figures/entropy_mechanism.pdf` (Figure 4)
+    - Output: `data/monthly_entropy_full.csv` (streaming aggregation over all 6,056,593 comments)
+    - Also outputs: `Paper/figures/entropy_mechanism_full.pdf` (Figure 4)
+    - Key results: Right word entropy SD ↓ (d = −2.58), Left ↓ (d = −1.39); char entropy SD gap narrows (p = 0.050)
+    - Runtime: ~4 min (CPU, 500K-row chunks)
+    - Note: `compute_entropy.py` (stratified sampling, n=2000/cell) is retained for reference
 
 ### Phase 5: Compile Paper
 
@@ -185,7 +183,8 @@ LaTeX compilation: pdflatex → biber → pdflatex × 2. Output: `AI_Induced_Hom
 | `flair_distance_analysis.csv` | 35 | Flair distances to discourse center |
 | `monthly_style_features.csv` | 168 | Monthly style features (8 rate-based) |
 | `monthly_style_distance_ai.csv` | 168 | Monthly distance to AI centroid |
-| `monthly_entropy.csv` | 168 | Monthly Shannon entropy (char + word, mean + SD) |
+| `monthly_entropy.csv` | 168 | Monthly Shannon entropy (char + word, mean + SD) — stratified sample version |
+| `monthly_entropy_full.csv` | 168 | Monthly Shannon entropy — full corpus (all 6,056,593 comments) |
 
 ---
 
@@ -194,4 +193,5 @@ LaTeX compilation: pdflatex → biber → pdflatex × 2. Output: `AI_Induced_Hom
 - DeBERTa embedding computation (6M comments): requires GPU; ~hours
 - Monthly style features (`compute_style_distance_timeseries.py`): ~8 min (CPU, vectorized)
 - Entropy analysis (`compute_entropy.py`): ~5 min (stratified sampling, 2000/group)
+- Full-corpus entropy (`compute_entropy_full.py`): ~4 min (streaming 500K-row chunks, CPU)
 - All other scripts: < 2 min each
